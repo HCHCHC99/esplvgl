@@ -16,7 +16,9 @@
 
 #include "bsp_display.h"
 #include "bsp_touch.h"
+#include "bsp_ble.h"
 #include "service.h"
+#include "ble_service.h"
 #include "lvgl_port_disp.h"
 #include "lvgl_port_indev.h"
 #include "app.h"
@@ -49,6 +51,10 @@ void app_main(void)
     /* 中间层 */
     service_init(bsp_touch_get_ops());
     service_start();
+
+    /* BLE 服务: 手机写 FFE1, 手表 Notify 回复 */
+    ESP_LOGI(TAG, "初始化 BLE 服务");
+    ble_service_init(bsp_ble_get_ops());
 
     /* LVGL 端口层 */
     ESP_ERROR_CHECK(lvgl_port_disp_init(bsp_display_get_ops()));

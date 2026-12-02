@@ -27,12 +27,17 @@
 #define LCD_QSPI_CLOCK_HZ       (40 * 1000 * 1000)
 
 /* LVGL 显示缓冲与方向 */
-#define LCD_BUFFER_LINES        (80)
+#define LCD_BUFFER_LINES        (40)
 #define LCD_DOUBLE_BUFFER       (1)
 #define LCD_SWAP_BYTES          (1)
 #define LCD_SWAP_XY             (0)
 #define LCD_MIRROR_X            (1)
 #define LCD_MIRROR_Y            (1)
+
+/* BLE GATT 服务 */
+#define BLE_DEVICE_NAME         "ESP Watch"
+#define BLE_SVC_UUID            (0xFFE0)
+#define BLE_CHR_UUID            (0xFFE1)
 
 /* 显示刷新周期在 sdkconfig 的 CONFIG_LV_DEF_REFR_PERIOD 修改(当前 16ms) */
 

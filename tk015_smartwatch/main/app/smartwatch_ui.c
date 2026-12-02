@@ -6,6 +6,7 @@
  */
 
 #include "smartwatch_ui.h"
+#include "app_iface.h"
 
 #include "lvgl.h"
 #include <stdio.h>
@@ -44,6 +45,8 @@ static lv_obj_t *s_second_label;
 static lv_obj_t *s_steps_label;
 static lv_obj_t *s_bpm_label;
 static lv_obj_t *s_toast_label;
+static lv_obj_t *s_ble_status_label;
+static lv_obj_t *s_message_label;
 
 static int s_hour = 10;
 static int s_minute = 9;
@@ -70,8 +73,7 @@ static void style_tile(lv_obj_t *tile)
     lv_obj_clear_flag(tile, LV_OBJ_FLAG_SCROLLABLE);
 }
 
-static void create_ring(lv_obj_t *parent, int size, int value, uint32_t color)
-{
+static void create_ring(lv_obj_t *parent, int size, int value, uint32_t color){
     lv_obj_t *arc = lv_arc_create(parent);
     lv_obj_set_size(arc, size, size);
     lv_obj_align(arc, LV_ALIGN_CENTER, 0, -4);
@@ -238,6 +240,99 @@ static lv_obj_t *create_health(lv_obj_t *tileview)
     return tile;
 }
 
+void smartwatch_ui_set_ble_status(bool connected)
+{
+    if (s_ble_status_label == NULL)
+    {
+        return;
+    }
+
+    lv_label_set_text(s_ble_status_label,
+                      connected ? "BLE: CONNECTED" : "BLE: DISCONNECTED");
+    lv_obj_set_style_text_color(s_ble_status_label,
+                                lv_color_hex(connected ? COL_GREEN : COL_GRAY), 0);
+}
+
+void smartwatch_ui_set_message(const char *text)
+{
+    if (s_message_label == NULL)
+    {
+        return;
+    }
+
+    lv_label_set_text(s_message_label,
+                      (text != NULL && text[0] != '\0') ? text : "No messages yet");
+}
+
+static void reply_click_cb(lv_event_t *e)
+{
+    const char *text = (const char *)lv_event_get_user_data(e);
+
+    if (text == NULL)
+    {
+        return;
+    }
+
+    app_ble_send_text(text);
+
+    if (s_message_label != NULL)
+    {
+        lv_label_set_text_fmt(s_message_label, "Sent: %s", text);
+    }
+}
+
+static lv_obj_t *create_messages(lv_obj_t *tileview)
+{
+    lv_obj_t *tile = lv_tileview_add_tile(tileview, 3, 0, LV_DIR_HOR);
+    style_tile(tile);
+
+    lv_obj_t *title = make_label(tile, "MESSAGES", &lv_font_montserrat_18, COL_GRAY);
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 18);
+
+    s_ble_status_label = make_label(tile, "BLE: DISCONNECTED", &lv_font_montserrat_14, COL_GRAY);
+    lv_obj_align(s_ble_status_label, LV_ALIGN_TOP_MID, 0, 45);
+
+    lv_obj_t *card = lv_obj_create(tile);
+    lv_obj_set_size(card, 320, 130);
+    lv_obj_set_pos(card, 20, 72);
+    lv_obj_set_style_bg_color(card, lv_color_hex(COL_CARD), 0);
+    lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(card, 0, 0);
+    lv_obj_set_style_radius(card, 16, 0);
+    lv_obj_set_style_pad_all(card, 12, 0);
+    lv_obj_clear_flag(card, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_clear_flag(card, LV_OBJ_FLAG_CLICKABLE);
+
+    s_message_label = make_label(card, "No messages yet", &lv_font_montserrat_16, COL_TEXT);
+    lv_obj_set_width(s_message_label, 290);
+    lv_label_set_long_mode(s_message_label, LV_LABEL_LONG_WRAP);
+    lv_obj_set_pos(s_message_label, 0, 0);
+
+    const char *replies[3] = {"OK", "RECEIVED", "LATER"};
+    const lv_coord_t xs[3] = {20, 132, 244};
+
+    for (int i = 0; i < 3; i++)
+    {
+        lv_obj_t *btn = lv_button_create(tile);
+        lv_obj_set_size(btn, 96, 44);
+        lv_obj_set_pos(btn, xs[i], 218);
+        lv_obj_set_style_bg_color(btn, lv_color_hex(COL_CARD), 0);
+        lv_obj_set_style_bg_color(btn, lv_color_hex(COL_CARD_2), LV_STATE_PRESSED);
+        lv_obj_set_style_border_width(btn, 0, 0);
+        lv_obj_set_style_shadow_width(btn, 0, 0);
+        lv_obj_set_style_radius(btn, 12, 0);
+        lv_obj_add_event_cb(btn, reply_click_cb, LV_EVENT_CLICKED, (void *)replies[i]);
+
+        lv_obj_t *label = make_label(btn, replies[i], &lv_font_montserrat_14, COL_TEXT);
+        lv_obj_center(label);
+    }
+
+    lv_obj_t *hint = make_label(tile, "swipe left / right", &lv_font_montserrat_12, COL_GRAY);
+    lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -10);
+
+    return tile;
+}
+
 static void clock_timer_cb(lv_timer_t *timer)
 {
     static int step_tick = 0;
@@ -303,6 +398,7 @@ void smartwatch_ui_create(void)
     create_face(tileview);
     create_apps(tileview);
     create_health(tileview);
+    create_messages(tileview);
 
     lv_timer_create(clock_timer_cb, 1000, NULL);
 }

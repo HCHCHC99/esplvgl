@@ -8,6 +8,8 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#include <string.h>
+
 #include "app_iface.h"
 #include "app.h"
 #include "config.h"
@@ -38,6 +40,36 @@ static void app_task(void *arg)
             case APP_EVT_TOUCH_UP:
                 ESP_LOGI(TAG, "TOUCH_UP (%u,%u)", evt.x, evt.y);
                 break;
+
+            case APP_EVT_BLE_CONNECTED:
+                lvgl_port_lock(0);
+                smartwatch_ui_set_ble_status(true);
+                lvgl_port_unlock();
+                ESP_LOGI(TAG, "BLE 已连接");
+                break;
+
+            case APP_EVT_BLE_DISCONNECTED:
+                lvgl_port_lock(0);
+                smartwatch_ui_set_ble_status(false);
+                lvgl_port_unlock();
+                ESP_LOGI(TAG, "BLE 已断开");
+                break;
+
+            case APP_EVT_BLE_DATA:
+            {
+                char msg[APP_MSG_MAX_LEN + 1];
+                uint16_t len = evt.len > APP_MSG_MAX_LEN ? APP_MSG_MAX_LEN : evt.len;
+
+                memcpy(msg, evt.data, len);
+                msg[len] = '\0';
+
+                lvgl_port_lock(0);
+                smartwatch_ui_set_message(msg);
+                lvgl_port_unlock();
+
+                ESP_LOGI(TAG, "BLE 数据: %s", msg);
+                break;
+            }
 
             default:
                 break;
