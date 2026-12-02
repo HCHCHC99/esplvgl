@@ -59,6 +59,30 @@ static const char *TAG = "main";       // 日志标签
 #define EXAMPLE_TOUCH_I2C_SDA       (GPIO_NUM_4)        // I2C 数据线
 #define EXAMPLE_TOUCH_GPIO_INT      (GPIO_NUM_NC)       // 触摸中断引脚，未使用
 
+/* ---------------------- 可调参数 ---------------------- */
+/* 触摸读取周期: CST820 刷新率 >100Hz, 10ms 接近传感器更新周期 */
+#define TOUCH_READ_PERIOD_MS        (10)
+
+/* LVGL 任务参数 */
+#define LVGL_TASK_PRIORITY          (4)
+#define LVGL_TASK_STACK_SIZE        (8196)
+#define LVGL_TASK_AFFINITY          (-1)
+#define LVGL_TASK_MAX_SLEEP_MS      (500)
+#define LVGL_TICK_PERIOD_MS         (5)
+
+/* 显示缓冲与方向 */
+#define LCD_BUFFER_LINES            (80)
+#define LCD_DOUBLE_BUFFER           (1)
+#define LCD_SWAP_BYTES              (1)
+#define LCD_SWAP_XY                 (0)
+#define LCD_MIRROR_X                (1)
+#define LCD_MIRROR_Y                (1)
+
+/* QSPI 时钟: 40MHz; ST77916 手册上限 50MHz */
+#define LCD_QSPI_CLOCK_HZ           (40 * 1000 * 1000)
+
+/* 显示刷新周期在 sdkconfig 的 CONFIG_LV_DEF_REFR_PERIOD 修改(当前 16ms) */
+
 /* ---------------------- 全局句柄 ---------------------- */
 static esp_lcd_panel_io_handle_t lcd_io = NULL;        // LCD 的 IO 句柄 SPI 操作
 static esp_lcd_panel_handle_t lcd_panel = NULL;        // LCD 面板句柄（高层控制）
@@ -251,12 +275,21 @@ static esp_err_t lcd_init(void)
 
     ESP_LOGI(TAG, "Install panel IO");
 
-    // 面板 IO 配置：片选引脚、刷新完成回调
-    const esp_lcd_panel_io_spi_config_t io_config = SPD2010_PANEL_IO_QSPI_CONFIG(
-        TEST_PIN_NUM_LCD_CS, 
-        test_notify_refresh_ready,   // 传输完成回调
-        NULL
-    );
+    // 面板 IO 配置：片选引脚、QSPI 时钟、刷新完成回调
+    const esp_lcd_panel_io_spi_config_t io_config = {
+        .cs_gpio_num = TEST_PIN_NUM_LCD_CS,
+        .dc_gpio_num = -1,
+        .spi_mode = 3,
+        .pclk_hz = LCD_QSPI_CLOCK_HZ,
+        .trans_queue_depth = 10,
+        .on_color_trans_done = test_notify_refresh_ready,
+        .user_ctx = NULL,
+        .lcd_cmd_bits = 32,
+        .lcd_param_bits = 8,
+        .flags = {
+            .quad_mode = true,
+        },
+    };
     ESP_RETURN_ON_ERROR(esp_lcd_new_panel_io_spi(TEST_LCD_HOST, &io_config, &lcd_io), TAG, "LCD esp_lcd_new_panel_io_spi failed");
 
     ESP_LOGI(TAG, "Install  panel driver");
@@ -349,11 +382,11 @@ static esp_err_t lvgl_init(void)
 {
     /* 配置 LVGL 端口 */
     const lvgl_port_cfg_t lvgl_cfg = {
-        .task_priority = 4,            // LVGL 任务优先级
-        .task_stack = 8196,            // 栈空间（字节）
-        .task_affinity = -1,           // 不绑定核心
-        .task_max_sleep_ms = 500,      // 最大阻塞时间
-        .timer_period_ms = 5           // tick 周期
+        .task_priority = LVGL_TASK_PRIORITY,
+        .task_stack = LVGL_TASK_STACK_SIZE,
+        .task_affinity = LVGL_TASK_AFFINITY,
+        .task_max_sleep_ms = LVGL_TASK_MAX_SLEEP_MS,
+        .timer_period_ms = LVGL_TICK_PERIOD_MS
     };
     ESP_RETURN_ON_ERROR(lvgl_port_init(&lvgl_cfg), TAG, "LVGL port initialization failed");
 
@@ -362,8 +395,8 @@ static esp_err_t lvgl_init(void)
     const lvgl_port_display_cfg_t disp_cfg = {
         .io_handle = lcd_io,                            // LCD IO 句柄
         .panel_handle = lcd_panel,                      // LCD 面板句柄
-        .buffer_size = TEST_LCD_H_RES * 80,             // LVGL 绘图缓冲区大小(单位: 像素, 80行)
-        .double_buffer = 1,                             // 双缓冲
+        .buffer_size = TEST_LCD_H_RES * LCD_BUFFER_LINES, // LVGL 缓冲区(像素, 行数可调)
+        .double_buffer = LCD_DOUBLE_BUFFER,             // 双缓冲
         .trans_size = 0,                                // 传输块大小
         .hres = TEST_LCD_H_RES,                         // 水平分辨率
         .vres = TEST_LCD_V_RES,                         // 垂直分辨率
@@ -371,15 +404,15 @@ static esp_err_t lvgl_init(void)
         .color_format = LV_COLOR_FORMAT_RGB565,         // 颜色格式 RGB565
         /* 旋转设置，必须与 LCD 初始设置一致 */
         .rotation = {
-            .swap_xy = 0,                            // 不交换 XY
-            .mirror_x = 1,                           // X 镜像
-            .mirror_y = 1,                           // Y 镜像
+            .swap_xy = LCD_SWAP_XY,                     // 交换 XY
+            .mirror_x = LCD_MIRROR_X,                   // X 镜像
+            .mirror_y = LCD_MIRROR_Y,                   // Y 镜像
         },
         .flags = {
             .buff_dma = 1,                              // 缓冲区 DMA
             .buff_spiram = 0,                           // 使用 PSRAM
             .sw_rotate = 0,                             // 软件旋转
-            .swap_bytes = 1,                            // 高低8字节交换
+            .swap_bytes = LCD_SWAP_BYTES,               // 高低字节交换
             .full_refresh = 0,                          // 全屏刷新
             .direct_mode = 0,                           // 直接模式
         }
@@ -401,14 +434,16 @@ static esp_err_t lvgl_init(void)
         };
         lvgl_touch_indev = lvgl_port_add_touch(&touch_cfg);
 
-        /* 触摸采样与显示刷新解耦: 8ms 一次(125Hz), 显示仍保持 16ms/60fps */
         if (lvgl_touch_indev != NULL)
         {
+            /* 固定 10ms 采样, 与 CST820 约 10ms 的更新周期匹配 */
+            lvgl_port_lock(0);
             lv_timer_t *read_timer = lv_indev_get_read_timer(lvgl_touch_indev);
             if (read_timer != NULL)
             {
-                lv_timer_set_period(read_timer, 8);
+                lv_timer_set_period(read_timer, TOUCH_READ_PERIOD_MS);
             }
+            lvgl_port_unlock();
         }
     }
 #endif
