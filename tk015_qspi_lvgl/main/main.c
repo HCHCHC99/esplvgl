@@ -79,7 +79,7 @@ static const char *TAG = "main";       // 日志标签
 #define LCD_MIRROR_Y                (1)
 
 /* QSPI 时钟: 40MHz; ST77916 手册上限 50MHz */
-#define LCD_QSPI_CLOCK_HZ           (40 * 1000 * 1000)
+#define LCD_QSPI_CLOCK_HZ           (50 * 1000 * 1000)
 
 /* 显示刷新周期在 sdkconfig 的 CONFIG_LV_DEF_REFR_PERIOD 修改(当前 16ms) */
 
