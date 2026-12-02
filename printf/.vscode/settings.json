@@ -1,0 +1,23 @@
+{
+  "idf.customExtraVars": {
+	"IDF_PATH": "F:/esp32IDF/Espressif/frameworks/esp-idf-v5.4.5",
+	"IDF_TOOLS_PATH": "F:/esp32IDF/Espressif",
+	"IDF_PYTHON_ENV_PATH": "F:/esp32IDF/Espressif/python_env/idf5.4_py3.11_env",
+	"OPENOCD_USB_ADAPTER_LOCATION": "1-2.4",
+	"IDF_TARGET": "esp32s3"
+},
+  "idf.port": "COM3",
+  "idf.flashType": "UART",
+  "idf.openOcdConfigs": [
+	"board/esp32s3-builtin.cfg"
+],
+  "idf.monitorBaudRate": 115200,
+"idf.buildPath": "${workspaceFolder}/build",
+"idf.currentSetup": "F:/esp32IDF/Espressif/frameworks/esp-idf-v5.4.5",
+"clangd.path": "F:\\esp32IDF\\Espressif\\tools\\esp-clang\\esp-18.1.2_20240912\\esp-clang\\bin\\clangd.exe",
+"clangd.arguments": [
+  "--background-index",
+  "--query-driver=**",
+  "--compile-commands-dir=${workspaceFolder}/build"
+]
+}

@@ -1,0 +1,22 @@
+# ESP-IDF 编译输出
+**/build/
+**/.cache/
+**/sdkconfig.old
+
+# ESP-IDF 组件管理器下载的依赖（克隆后由 idf.py build 自动拉取）
+**/managed_components/
+
+# 厂家资料（PDF/原理图/示例 zip）
+/TK015F5785整理资料/
+
+# 截图和临时文件
+/.screenshots/
+__pycache__/
+*.pyc
+
+# 操作系统/编辑器临时文件
+Thumbs.db
+.DS_Store
+desktop.ini
+*.swp
+*~

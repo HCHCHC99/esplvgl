@@ -1,0 +1,22 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "ESP-IDF Debug (USB-JTAG)",
+      "type": "gdbtarget",
+      "request": "attach",
+      "program": "${workspaceFolder}/build/esp32s3_app.elf",
+      "cwd": "${workspaceFolder}/build",
+      "runOpenOCD": true,
+      "initialBreakpoint": "app_main",
+      "target": {
+        "type": "remote",
+        "port": "3333",
+        "connectCommands": [
+          "set remotetimeout 20",
+          "target remote localhost:3333"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "C_Cpp.intelliSenseEngine": "default",
+  "idf.espIdfPath": "F:\\esp32IDF\\Espressif\\frameworks\\esp-idf-v5.4.5",
+  "idf.toolsPath": "F:\\esp32IDF\\Espressif",
+  "idf.espIdfPathWin": "F:\\esp32IDF\\Espressif\\frameworks\\esp-idf-v5.4.5",
+  "idf.toolsPathWin": "F:\\esp32IDF\\Espressif",
+  "idf.openOcdConfigs": [
+    "board/esp32s3-builtin.cfg"
+  ],
+  "idf.flashType": "UART",
+  "idf.port": "COM12",
+  "idf.portWin": "COM12",
+  "files.autoGuessEncoding": true,
+  "idf.currentSetup": "F:\\esp32IDF\\Espressif\\frameworks\\esp-idf-v5.4.5",
+  "files.associations": {
+    "lv_demo_widgets.h": "c",
+    "lv_demos.h": "c",
+    "esp_lcd_jd9855.h": "c"
+  }
+}
