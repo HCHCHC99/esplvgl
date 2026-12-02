@@ -195,47 +195,26 @@ err:
  */
 static esp_err_t esp_lcd_touch_ft5x06_read_data(esp_lcd_touch_handle_t tp)
 {
+    uint8_t buf[8];     // 0x00~0x07, 与厂商 CST820 8 字节读法一致
     esp_err_t err;
-    uint8_t data[30];  // 数据缓冲区
-    uint8_t points;    // 触摸点数
-    size_t i = 0;
 
     assert(tp != NULL);
 
-    // 读取触摸点数寄存器
-    err = touch_ft5x06_i2c_read(tp, FT5x06_TOUCH_POINTS, &points, 1);
+    /* CST820: 从 0x00 连读 8 字节, 一次 I2C 事务 */
+    err = touch_ft5x06_i2c_read(tp, 0x00, buf, sizeof(buf));
     ESP_RETURN_ON_ERROR(err, TAG, "I2C read error!");
 
-    // 检查触摸点数是否有效
-    if (points > 5 || points == 0) {
-        return ESP_OK;  // 无效点数，直接返回
-    }
-
-    /* 限制触摸点数不超过配置的最大值 */
-    points = (points > CONFIG_ESP_LCD_TOUCH_MAX_POINTS ? CONFIG_ESP_LCD_TOUCH_MAX_POINTS : points);
-
-    // 读取所有触摸点的坐标数据（每个点6字节）
-    err = touch_ft5x06_i2c_read(tp, FT5x06_TOUCH1_XH, data, 6 * points);
-    ESP_RETURN_ON_ERROR(err, TAG, "I2C read error!");
-
-    // 进入临界区保护数据
     portENTER_CRITICAL(&tp->data.lock);
 
-    /* 保存触摸点数 */
-    tp->data.points = points;
-
-    /* 解析所有触摸点坐标 */
-    for (i = 0; i < points; i++) {
-        // 解析X坐标：高4位 + 低8位
-        tp->data.coords[i].x = (((uint16_t)data[(i * 6) + 0] & 0x0f) << 8) + data[(i * 6) + 1];
-        // 解析Y坐标：高4位 + 低8位
-        tp->data.coords[i].y = (((uint16_t)data[(i * 6) + 2] & 0x0f) << 8) + data[(i * 6) + 3];
-        
-        ESP_LOGD(TAG, "Touch point %d: x=%d, y=%d", i, tp->data.coords[i].x, tp->data.coords[i].y);
-
-
+    /* XposH(0x03) 的高 nibble == 0x8 表示按下, 不用 FingerNum */
+    if (0x80U == (buf[3] & 0xF0U)) {
+        tp->data.points = 1;
+        tp->data.coords[0].x = (((uint16_t)(buf[3] & 0x0FU)) << 8) | buf[4];
+        tp->data.coords[0].y = (((uint16_t)(buf[5] & 0x0FU)) << 8) | buf[6];
+        tp->data.coords[0].strength = 1;
+    } else {
+        tp->data.points = 0;
     }
-
 
     portEXIT_CRITICAL(&tp->data.lock);
 
