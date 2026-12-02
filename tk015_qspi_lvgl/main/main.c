@@ -400,6 +400,16 @@ static esp_err_t lvgl_init(void)
             .handle = touch_handle,
         };
         lvgl_touch_indev = lvgl_port_add_touch(&touch_cfg);
+
+        /* 触摸采样与显示刷新解耦: 8ms 一次(125Hz), 显示仍保持 16ms/60fps */
+        if (lvgl_touch_indev != NULL)
+        {
+            lv_timer_t *read_timer = lv_indev_get_read_timer(lvgl_touch_indev);
+            if (read_timer != NULL)
+            {
+                lv_timer_set_period(read_timer, 8);
+            }
+        }
     }
 #endif
 
