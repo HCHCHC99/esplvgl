@@ -362,8 +362,8 @@ static esp_err_t lvgl_init(void)
     const lvgl_port_display_cfg_t disp_cfg = {
         .io_handle = lcd_io,                            // LCD IO 句柄
         .panel_handle = lcd_panel,                      // LCD 面板句柄
-        .buffer_size = TEST_LCD_H_RES * 80 * sizeof(uint16_t), // LVGL 绘图缓冲区大小
-        .double_buffer = 0,                             // 双缓冲
+        .buffer_size = TEST_LCD_H_RES * 80,             // LVGL 绘图缓冲区大小(单位: 像素, 80行)
+        .double_buffer = 1,                             // 双缓冲
         .trans_size = 0,                                // 传输块大小
         .hres = TEST_LCD_H_RES,                         // 水平分辨率
         .vres = TEST_LCD_V_RES,                         // 垂直分辨率
