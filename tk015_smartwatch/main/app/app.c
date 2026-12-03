@@ -178,6 +178,7 @@ static void app_task(void *arg)
             case APP_EVT_BLE_CONNECTED:
                 lvgl_port_lock(0);
                 smartwatch_ui_set_ble_status(true);
+                smartwatch_ui_ble_log("BLE", "CONNECTED");
                 lvgl_port_unlock();
                 ESP_LOGI(TAG, "BLE 已连接");
                 break;
@@ -185,13 +186,16 @@ static void app_task(void *arg)
             case APP_EVT_BLE_DISCONNECTED:
                 lvgl_port_lock(0);
                 smartwatch_ui_set_ble_status(false);
+                smartwatch_ui_ble_log("BLE", "DISCONNECTED");
                 lvgl_port_unlock();
                 ESP_LOGI(TAG, "BLE 已断开");
                 break;
 
             case APP_EVT_BLE_DATA:
             {
+                static char ui_rx_text[APP_MSG_MAX_LEN * 3 + 16];
                 char line[APP_MSG_MAX_LEN + 1];
+                char prefix[16];
                 uint16_t len = evt.len > APP_MSG_MAX_LEN ? APP_MSG_MAX_LEN : evt.len;
 
                 memcpy(line, evt.data, len);
@@ -199,7 +203,12 @@ static void app_task(void *arg)
 
                 ESP_LOGI(TAG, "BLE 数据 len=%u: %s", len, line);
 
+                /* 屏幕日志用可打印文本或 HEX，避免中文/二进制显示为空 */
+                ble_data_to_text((const uint8_t *)line, len, ui_rx_text, sizeof(ui_rx_text));
+                snprintf(prefix, sizeof(prefix), "RX %u:", (unsigned)len);
+
                 lvgl_port_lock(0);
+                smartwatch_ui_ble_log(prefix, ui_rx_text);
                 handle_ble_line(line);
                 lvgl_port_unlock();
                 break;

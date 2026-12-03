@@ -7,6 +7,9 @@
 void smartwatch_ui_create(void);
 void smartwatch_ui_set_ble_status(bool connected);
 
+/* 在列表页底部显示最近一条 BLE 收发数据 */
+void smartwatch_ui_ble_log(const char *prefix, const char *text);
+
 void smartwatch_ui_handle_conv(const char *id, const char *name, const char *last,
                                uint16_t unread, uint32_t ts);
 void smartwatch_ui_handle_msg(const char *id, const char *conv, const char *from,

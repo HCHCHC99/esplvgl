@@ -53,6 +53,7 @@ static lv_obj_t *s_conv_list = NULL;
 static lv_obj_t *s_chat_list = NULL;
 static lv_obj_t *s_chat_name = NULL;
 static lv_obj_t *s_ble_status = NULL;
+static lv_obj_t *s_ble_log = NULL;
 static lv_obj_t *s_chat_loading = NULL;
 
 static lv_obj_t *make_label(lv_obj_t *parent, const char *text, const lv_font_t *font, uint32_t color)
@@ -403,6 +404,12 @@ static void create_list_view(lv_obj_t *scr)
     lv_obj_t *sync_label = make_label(sync_btn, "SYNC", &lv_font_montserrat_12, COL_TEXT);
     lv_obj_center(sync_label);
 
+    s_ble_log = make_label(s_list_view, "BLE log: -", &lv_font_montserrat_12, COL_GRAY);
+    lv_obj_set_width(s_ble_log, 190);
+    lv_label_set_long_mode(s_ble_log, LV_LABEL_LONG_DOT);
+    lv_obj_set_style_text_align(s_ble_log, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(s_ble_log, LV_ALIGN_BOTTOM_MID, 0, -38);
+
     s_conv_list = lv_obj_create(s_list_view);
     lv_obj_set_size(s_conv_list, 210, 176);
     lv_obj_align(s_conv_list, LV_ALIGN_TOP_MID, 0, 132);
@@ -524,6 +531,20 @@ void smartwatch_ui_set_ble_status(bool connected)
     {
         send_sync();
     }
+}
+
+void smartwatch_ui_ble_log(const char *prefix, const char *text)
+{
+    if (s_ble_log == NULL)
+    {
+        return;
+    }
+
+    char buf[128];
+    snprintf(buf, sizeof(buf), "%s %s",
+             (prefix != NULL) ? prefix : "",
+             (text != NULL) ? text : "");
+    lv_label_set_text(s_ble_log, buf);
 }
 
 void smartwatch_ui_handle_conv(const char *id, const char *name, const char *last,
