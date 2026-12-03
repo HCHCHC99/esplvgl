@@ -195,26 +195,38 @@ err:
  */
 static esp_err_t esp_lcd_touch_ft5x06_read_data(esp_lcd_touch_handle_t tp)
 {
-    uint8_t buf[8];     // 0x00~0x07, 与厂商 CST820 8 字节读法一致
+    /* CST8xxT 官方上报格式: 0x02 点数, 点1 在 0x03~0x06, 点2 在 0x09~0x0C,
+       0x07~0x08 是点1的压力/面积 */
+    uint8_t buf[15];
     esp_err_t err;
+    uint8_t points = 0;
 
     assert(tp != NULL);
 
-    /* CST820: 从 0x00 连读 8 字节, 一次 I2C 事务 */
+    /* 一次 I2C 事务连读 15 字节, 同时取得两个触摸点 */
     err = touch_ft5x06_i2c_read(tp, 0x00, buf, sizeof(buf));
     ESP_RETURN_ON_ERROR(err, TAG, "I2C read error!");
 
     portENTER_CRITICAL(&tp->data.lock);
 
-    /* XposH(0x03) 的高 nibble == 0x8 表示按下, 不用 FingerNum */
+    /* XposH 的高 nibble == 0x8 表示该点按下 */
     if (0x80U == (buf[3] & 0xF0U)) {
-        tp->data.points = 1;
         tp->data.coords[0].x = (((uint16_t)(buf[3] & 0x0FU)) << 8) | buf[4];
         tp->data.coords[0].y = (((uint16_t)(buf[5] & 0x0FU)) << 8) | buf[6];
         tp->data.coords[0].strength = 1;
-    } else {
-        tp->data.points = 0;
+        points = 1;
     }
+
+    /* 点2: 实测激活态 XH 为 0x40/0x41, 手指 ID 在 YH(0x0B) 高 nibble */
+    if (0x40U == (buf[9] & 0xF0U) &&
+        ((buf[11] & 0xF0U) >> 4) <= 1U) {
+        tp->data.coords[points].x = (((uint16_t)(buf[9] & 0x0FU)) << 8) | buf[10];
+        tp->data.coords[points].y = (((uint16_t)(buf[11] & 0x0FU)) << 8) | buf[12];
+        tp->data.coords[points].strength = 1;
+        points++;
+    }
+
+    tp->data.points = points;
 
     portEXIT_CRITICAL(&tp->data.lock);
 

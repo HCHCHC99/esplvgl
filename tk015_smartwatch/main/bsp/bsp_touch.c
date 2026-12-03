@@ -21,17 +21,42 @@
 static esp_lcd_panel_io_handle_t s_tp_io = NULL;
 static esp_lcd_touch_handle_t s_touch = NULL;
 
-static bool bsp_touch_read(uint16_t *x, uint16_t *y)
+static bool bsp_touch_read(uint16_t *x, uint16_t *y, uint16_t *x2, uint16_t *y2, uint8_t *points)
 {
+    uint16_t xs[2] = {0};
+    uint16_t ys[2] = {0};
     uint8_t cnt = 0;
 
-    if (s_touch == NULL || x == NULL || y == NULL)
+    if (s_touch == NULL || x == NULL || y == NULL || points == NULL)
     {
         return false;
     }
 
     esp_lcd_touch_read_data(s_touch);
-    return esp_lcd_touch_get_coordinates(s_touch, x, y, NULL, &cnt, 1) && cnt > 0;
+
+    if (!esp_lcd_touch_get_coordinates(s_touch, xs, ys, NULL, &cnt, 2) || cnt == 0)
+    {
+        *points = 0;
+        return false;
+    }
+
+    *x = xs[0];
+    *y = ys[0];
+    *points = cnt;
+
+    if (cnt >= 2)
+    {
+        if (x2 != NULL)
+        {
+            *x2 = xs[1];
+        }
+        if (y2 != NULL)
+        {
+            *y2 = ys[1];
+        }
+    }
+
+    return true;
 }
 
 static const bsp_touch_ops_t s_ops = {

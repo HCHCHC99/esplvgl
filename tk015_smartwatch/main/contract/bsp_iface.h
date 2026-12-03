@@ -19,10 +19,10 @@ typedef struct
     void *panel_handle;     /* 实际类型: esp_lcd_panel_handle_t */
 } bsp_display_ops_t;
 
-/* 触摸驱动只暴露一个同步读取接口 */
+/* 触摸驱动只暴露一个同步读取接口，最多返回两个触摸点 */
 typedef struct
 {
-    bool (*read)(uint16_t *x, uint16_t *y);
+    bool (*read)(uint16_t *x, uint16_t *y, uint16_t *x2, uint16_t *y2, uint8_t *points);
 } bsp_touch_ops_t;
 
 #endif

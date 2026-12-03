@@ -24,6 +24,15 @@ static void indev_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
 
     app_state_get_touch(&state);
 
+    /* 双指期间不向控件派发拖动；保持在最后一个有效点，避免坐标跳变 */
+    if (state.points >= 2)
+    {
+        data->state = LV_INDEV_STATE_RELEASED;
+        data->point.x = last_x;
+        data->point.y = last_y;
+        return;
+    }
+
     if (state.pressed)
     {
         last_x = (lv_coord_t)state.x;

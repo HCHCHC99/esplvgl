@@ -12,7 +12,7 @@
 #include <stdint.h>
 #include "esp_err.h"
 
-#define BLE_RAW_MAX_LEN     (192)
+#define BLE_RAW_MAX_LEN     (256)
 
 typedef enum
 {
